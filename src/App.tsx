@@ -18,7 +18,8 @@ import {
   Lock,
   FastForward,
   Info,
-  HelpCircle
+  HelpCircle,
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { STAGES, GIMMICK_LIST } from './data/stages';
@@ -214,6 +215,17 @@ const specs = {
             すでに返り点（レ点、一二点など）が振られている漢文ステージを、**正しい順番で階層をタッチして攻略していく**モードです。
           </p>
 
+          <div className="p-4 border border-amber-900/20 bg-amber-950/10 rounded-xl space-y-2 text-xs text-amber-300">
+            <p className="font-semibold flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              訓読モードの難度向上仕様（白文解読）
+            </p>
+            <p className="text-neutral-300 leading-relaxed">
+              プレイ中、お題の「書き下し文」は**完全に非表示**になります。
+              プレイヤーは代わりに画面上に表示される「白文（解読対象の漢文）」と、各階層の返り点・送り仮名のみを頼りに、自力で正しい読み順（＝足場を踏む順番）を導き出す必要があります。これによりパズル性・ゲーム性が大幅に向上します。
+            </p>
+          </div>
+
           <div className="p-4 border border-neutral-800 bg-neutral-900/20 rounded-xl space-y-3 text-xs text-neutral-400">
             <p className="text-neutral-200 font-semibold flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500"></span>
@@ -245,6 +257,19 @@ const specs = {
           <p className="text-sm text-neutral-300 leading-relaxed">
             あらかじめ目標の「書き下し文」が提示されます。白文（返り点のない漢文）に対して、**正しい訓読順になるように「返り点ギミック」を置いて、自動で進む仲間を導く**パズル性の高いモードです。
           </p>
+
+          <div className="p-4 border border-amber-900/20 bg-amber-950/10 rounded-xl space-y-2 text-xs text-amber-300">
+            <p className="font-semibold flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              左右クラッカー演出＆漢文解説（意味閲覧）機能
+            </p>
+            <p className="text-neutral-300 leading-relaxed">
+              **左右クラッカー紙吹雪エフェクト**: 訓読または配置モードで見事ステージクリアを達成すると、ダンジョン左右下角からクラッカーのように彩り豊かな紙吹雪がハラハラと舞い散る、爽快かつ華やかな演出が実行されます。
+            </p>
+            <p className="text-neutral-300 leading-relaxed">
+              **クリア済漢文の解説書（意味閲覧）**: 一度クリアしたステージは、ステージ選択画面やクリア時にいつでも「意味・書き下し文を見る」ボタンから詳細な解読書（解説モーダル）を開くことができます。和風で厳かなダイアログ内に白文、現代語訳、正しい読む順序、各文字ごとの詳細な返り点ロジックと解説が記されており、学習効率を高めます。
+            </p>
+          </div>
 
           <div className="p-4 border border-neutral-800 bg-neutral-900/20 rounded-xl space-y-4 text-xs text-neutral-400">
             <div>
@@ -331,30 +356,77 @@ const specs = {
   }
 };
 
-// 紙吹雪・お祝いきらきらエフェクト
+// 紙吹雪・お祝いきらきらエフェクト (左右のクラッカーから斜めに打ち上がる演出)
 const ConfettiEffect = () => {
-  const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; size: number; color: string; delay: number; duration: number; rotate: number }>>([]);
+  const [particles, setParticles] = useState<Array<{
+    id: number;
+    side: 'left' | 'right';
+    startX: string;
+    startY: string;
+    midX: string;
+    midY: string;
+    endX: string;
+    endY: string;
+    size: number;
+    color: string;
+    delay: number;
+    duration: number;
+    rotate: number;
+  }>>([]);
 
   useEffect(() => {
     const colors = [
-      'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]', 
-      'bg-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.6)]', 
-      'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.6)]', 
-      'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.6)]', 
-      'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]', 
-      'bg-pink-400 shadow-[0_0_8px_rgba(244,114,182,0.6)]', 
-      'bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.6)]'
+      'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]', 
+      'bg-yellow-400 shadow-[0_0_8px_rgba(250,204,21,0.8)]', 
+      'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.8)]', 
+      'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]', 
+      'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]', 
+      'bg-pink-400 shadow-[0_0_8px_rgba(244,114,182,0.8)]', 
+      'bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.8)]'
     ];
-    const newParticles = Array.from({ length: 60 }).map((_, i) => ({
-      id: i,
-      x: Math.random() * 100, // 横位置 %
-      y: -10 - Math.random() * 30, // 画面外上部からスタート
-      size: Math.random() * 10 + 6, // 6px ~ 16px
-      color: colors[Math.floor(Math.random() * colors.length)],
-      delay: Math.random() * 3, // ばらつき
-      duration: Math.random() * 4 + 3, // 3秒 ~ 7秒
-      rotate: Math.random() * 360,
-    }));
+    
+    const newParticles: typeof particles = [];
+    // 左右それぞれ35個ずつ、計70個の紙吹雪を生成
+    for (let i = 0; i < 70; i++) {
+      const side = i < 35 ? 'left' : 'right';
+      // 左側からは右上方向 (-15度〜-75度)、右側からは左上方向 (-105度〜-165度)
+      const angle = side === 'left' 
+        ? -15 - Math.random() * 60 
+        : -105 - Math.random() * 60;
+      const rad = (angle * Math.PI) / 180;
+      const speed = 45 + Math.random() * 55; // 初速
+      
+      const startX = side === 'left' ? -5 : 105;
+      const startY = 105;
+      
+      // 斜め打ち上げシミュレーション
+      const vx = Math.cos(rad) * speed;
+      const vy = Math.sin(rad) * speed;
+      
+      // 放物線の頂点
+      const midX = startX + vx * 0.45;
+      const midY = Math.max(5, startY + vy * 0.45); // 打ち上げる高さ
+      
+      // 最終的に重力で落ちて消える位置
+      const endX = midX + vx * 0.55 + (Math.random() * 20 - 10);
+      const endY = 120; // 画面最下部より下
+      
+      newParticles.push({
+        id: i,
+        side,
+        startX: `${startX}%`,
+        startY: `${startY}%`,
+        midX: `${midX}%`,
+        midY: `${midY}%`,
+        endX: `${endX}%`,
+        endY: `${endY}%`,
+        size: Math.random() * 8 + 6, // 6px ~ 14px
+        color: colors[Math.floor(Math.random() * colors.length)],
+        delay: Math.random() * 0.3, // 発射タイミングの微細なばらつき
+        duration: 1.8 + Math.random() * 1.6, // 落下までの秒数
+        rotate: Math.random() * 360,
+      });
+    }
     setParticles(newParticles);
   }, []);
 
@@ -363,21 +435,20 @@ const ConfettiEffect = () => {
       {particles.map((p) => (
         <motion.div
           key={p.id}
-          initial={{ x: `${p.x}%`, y: `${p.y}%`, opacity: 1, rotate: p.rotate }}
+          initial={{ x: p.startX, y: p.startY, scale: 0, opacity: 1, rotate: p.rotate }}
           animate={{
-            y: '115%',
-            x: `${p.x + (Math.sin(p.id) * 15)}%`, // サイン波でひらひら舞う
-            opacity: [1, 1, 0.7, 0],
-            rotate: p.rotate + 720
+            x: [p.startX, p.midX, p.endX],
+            y: [p.startY, p.midY, p.endY],
+            scale: [0, 1.2, 1, 0.4],
+            opacity: [1, 1, 0.8, 0],
+            rotate: [p.rotate, p.rotate + 240, p.rotate + 600]
           }}
           transition={{
             duration: p.duration,
             delay: p.delay,
-            ease: "linear",
-            repeat: Infinity,
-            repeatDelay: Math.random() * 2
+            ease: "easeOut"
           }}
-          className={`absolute rounded shadow-sm ${p.color}`}
+          className={`absolute rounded-sm ${p.color}`}
           style={{
             width: p.size,
             height: p.size,
@@ -394,6 +465,7 @@ export default function App() {
   // --- ゲーム進行状態 ---
   const [gameState, setGameState] = useState<'title' | 'select' | 'play'>('title');
   const [selectedStage, setSelectedStage] = useState<Stage | null>(null);
+  const [viewMeaningStage, setViewMeaningStage] = useState<Stage | null>(null); // クリア済ステージの意味を閲覧する用
   const [currentMode, setCurrentMode] = useState<GameMode>('haichi'); // デフォルトは配置
   const [filterMode, setFilterMode] = useState<'kundoku' | 'haichi'>('kundoku');
 
@@ -1096,16 +1168,30 @@ export default function App() {
 
                           <div className="pt-4 mt-4 border-t border-neutral-800/60">
                             {isUnlocked ? (
-                              <button
-                                onClick={() => startStage(stage)}
-                                className={`w-full py-2 rounded-lg text-xs font-bold transition ${
-                                  isCleared 
-                                    ? 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300' 
-                                    : 'bg-red-600 hover:bg-red-500 text-white'
-                                }`}
-                              >
-                                {isCleared ? '再プレイする' : '潜入開始'}
-                              </button>
+                              <div className="space-y-2">
+                                <button
+                                  onClick={() => startStage(stage)}
+                                  className={`w-full py-2 rounded-lg text-xs font-bold transition ${
+                                    isCleared 
+                                      ? 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300' 
+                                      : 'bg-red-600 hover:bg-red-500 text-white'
+                                  }`}
+                                >
+                                  {isCleared ? '再プレイする' : '潜入開始'}
+                                </button>
+                                {isCleared && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setViewMeaningStage(stage);
+                                    }}
+                                    className="w-full py-1.5 bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 text-amber-400 hover:text-amber-300 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5"
+                                  >
+                                    <BookOpen className="w-3.5 h-3.5" />
+                                    意味・書き下し文を見る
+                                  </button>
+                                )}
+                              </div>
                             ) : (
                               <div className="w-full py-2 bg-neutral-950 text-neutral-700 text-xs text-center font-bold border border-neutral-900 rounded-lg">
                                 ロック中
@@ -1522,7 +1608,14 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="flex gap-2 shrink-0 w-full md:w-auto">
+                      <div className="flex flex-col sm:flex-row gap-2 shrink-0 w-full md:w-auto">
+                        <button
+                          onClick={() => setViewMeaningStage(selectedStage)}
+                          className="w-full sm:w-auto px-4 py-2.5 bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 text-amber-400 hover:text-amber-300 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5"
+                        >
+                          <BookOpen className="w-3.5 h-3.5" />
+                          意味を閲覧する
+                        </button>
                         <button
                           onClick={() => {
                             // 次のステージがあればそれを開始、なければ一覧へ
@@ -1533,7 +1626,7 @@ export default function App() {
                               setGameState('select');
                             }
                           }}
-                          className="w-full md:w-auto px-6 py-2.5 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl text-xs transition"
+                          className="w-full sm:w-auto px-6 py-2.5 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl text-xs transition"
                         >
                           {STAGES.find(s => s.id === selectedStage.id + 1) ? '次のステージへ' : 'ステージ選択に戻る'}
                         </button>
@@ -1582,6 +1675,171 @@ export default function App() {
 
         </main>
       </div>
+
+      {/* 漢文の意味・解説モーダル */}
+      <AnimatePresence>
+        {viewMeaningStage && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {/* 背景フェードイン＆ぼかし */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setViewMeaningStage(null)}
+              className="absolute inset-0 bg-neutral-950/80 backdrop-blur-md"
+            />
+            
+            {/* モーダル本体 */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ type: "spring", duration: 0.5 }}
+              className="relative w-full max-w-2xl bg-gradient-to-b from-neutral-900 to-neutral-950 border border-amber-900/40 rounded-2xl shadow-2xl p-6 md:p-8 overflow-y-auto max-h-[85vh] z-10"
+            >
+              {/* 装飾用の和風飾り */}
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600 rounded-t-2xl" />
+              
+              <div className="flex justify-between items-start mb-6">
+                <div>
+                  <span className="text-[10px] font-mono text-amber-500 font-bold tracking-widest block uppercase">
+                    Stage 0{viewMeaningStage.id} 解読書
+                  </span>
+                  <h3 className="text-2xl font-serif font-bold text-neutral-100 mt-1 flex items-center gap-2">
+                    <BookOpen className="w-6 h-6 text-amber-500" />
+                    {viewMeaningStage.name}
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setViewMeaningStage(null)}
+                  className="p-1.5 rounded-lg border border-neutral-800 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900 transition"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                {/* 1. 白文表示 (和風書物風) */}
+                <div className="bg-neutral-950 border border-neutral-850 p-6 rounded-xl flex flex-col items-center justify-center relative overflow-hidden">
+                  <div className="absolute inset-0 bg-[radial-gradient(#1c1c1c_1px,transparent_1px)] [background-size:16px_16px] opacity-20" />
+                  <span className="text-[10px] text-neutral-500 font-serif mb-2 select-none">■ 白文（はくぶん） ■</span>
+                  <div className="text-4xl md:text-5xl font-serif font-black tracking-[0.4em] text-amber-200 pl-[0.4em]">
+                    {viewMeaningStage.kanbun}
+                  </div>
+                </div>
+
+                {/* 2. 現代語訳・書き下し文 */}
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-neutral-400 flex items-center gap-2">
+                    <span className="w-1.5 h-3 bg-amber-500 rounded" />
+                    書き下し文と現代語訳
+                  </h4>
+                  <div className="bg-neutral-950/40 border border-neutral-850/80 p-4 rounded-xl">
+                    <p className="text-base font-serif font-bold text-neutral-200 leading-relaxed">
+                      {viewMeaningStage.meaning}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 3. 正しい訓読（読む）の順序 */}
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-neutral-400 flex items-center gap-2">
+                    <span className="w-1.5 h-3 bg-amber-500 rounded" />
+                    正しい解読順序
+                  </h4>
+                  <div className="bg-neutral-950/30 border border-neutral-850/60 p-4 rounded-xl flex items-center flex-wrap gap-2 justify-center">
+                    {viewMeaningStage.correctOrder.map((charId, index) => {
+                      const charObj = viewMeaningStage.chars.find(c => c.id === charId);
+                      if (!charObj) return null;
+                      return (
+                        <React.Fragment key={charId}>
+                          <div className="flex flex-col items-center bg-neutral-900 border border-neutral-800 rounded-lg px-3.5 py-2 min-w-[3.5rem]">
+                            <div className="relative">
+                              <span className="text-2xl font-serif font-black text-neutral-100">{charObj.char}</span>
+                              {charObj.okurigana && (
+                                <span className="absolute -bottom-1 -right-3 text-[10px] text-amber-400 font-bold select-none">{charObj.okurigana}</span>
+                              )}
+                            </div>
+                            <span className="text-[9px] text-neutral-500 font-mono mt-1">B{charObj.id}F</span>
+                          </div>
+                          {index < viewMeaningStage.correctOrder.length - 1 && (
+                            <ArrowRight className="w-4 h-4 text-neutral-600 shrink-0" />
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 4. 各文字の解説・ダンジョンのギミック */}
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-neutral-400 flex items-center gap-2">
+                    <span className="w-1.5 h-3 bg-amber-500 rounded" />
+                    各階層のギミックと返り点解説
+                  </h4>
+                  <div className="space-y-3.5">
+                    {viewMeaningStage.chars.map((char) => {
+                      // 正しい返り点を人間向けの言葉にする
+                      const gimmickNames = char.correctGimmicks.map(g => {
+                        if (g === 're') return 'レ点';
+                        if (g === 'ichi') return '一点';
+                        if (g === 'ni') return '二点';
+                        if (g === 'san') return '三点';
+                        if (g === 'jyo') return '上点';
+                        if (g === 'chu') return '中点';
+                        if (g === 'ge') return '下点';
+                        return g;
+                      });
+
+                      return (
+                        <div key={char.id} className="bg-neutral-950/60 border border-neutral-850 p-4 rounded-xl flex flex-col md:flex-row md:items-start justify-between gap-3 transition hover:border-neutral-700/60">
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 shrink-0 bg-neutral-900 border border-neutral-800 rounded-lg flex items-center justify-center relative">
+                              <span className="text-xl font-serif font-black text-neutral-300">{char.char}</span>
+                              {char.okurigana && (
+                                <span className="absolute -bottom-1 -right-2 text-[9px] text-amber-400 font-bold bg-neutral-950 px-0.5 border border-neutral-800/30 rounded">{char.okurigana}</span>
+                              )}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-mono font-bold text-neutral-400">{char.level}</span>
+                                {gimmickNames.length > 0 ? (
+                                  <span className="text-[10px] bg-red-950/50 text-red-400 border border-red-900/30 px-1.5 py-0.5 rounded font-bold font-serif">
+                                    {gimmickNames.join('・')}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] bg-neutral-900 text-neutral-500 border border-neutral-800 px-1.5 py-0.5 rounded font-bold font-serif">
+                                    返り点なし
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-neutral-400 mt-1.5 leading-relaxed font-serif">
+                                {char.hint || "この階層には返り点ギミックは必要ありません。"}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+              </div>
+
+              {/* フッター */}
+              <div className="mt-8 pt-4 border-t border-neutral-800 flex justify-end">
+                <button
+                  onClick={() => setViewMeaningStage(null)}
+                  className="px-6 py-2 bg-amber-600 hover:bg-amber-500 hover:scale-[1.02] text-neutral-950 font-bold rounded-xl text-xs transition"
+                >
+                  解読書を閉じる
+                </button>
+              </div>
+
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
