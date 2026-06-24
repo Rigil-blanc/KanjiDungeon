@@ -1,0 +1,6 @@
+{
+  "name": "漢文ダンジョン 仕様書",
+  "description": "「漢文ダンジョン」のゲームデザイン仕様書を閲覧・管理するアプリケーションです。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
