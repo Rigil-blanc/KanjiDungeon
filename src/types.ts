@@ -18,7 +18,7 @@ export interface Stage {
   correctOrder: number[]; // 読むべき順番のchar idの配列 (例: [3, 2, 1])
 }
 
-export type GimmickType = 're' | 'ichi' | 'ni' | 'san' | 'jyou' | 'ge';
+export type GimmickType = 're' | 'ichi' | 'ni' | 'san' | 'jyou' | 'ge' | 'okiji_block';
 
 export interface GimmickItem {
   type: GimmickType;
@@ -28,7 +28,9 @@ export interface GimmickItem {
 }
 
 export interface PlayerData {
-  clearedStages: number[];
-  unlockedMaxStage: number;
+  clearedStagesKundoku: number[];
+  unlockedMaxStageKundoku: number;
+  clearedStagesHaichi: number[];
+  unlockedMaxStageHaichi: number;
   currentMode: GameMode;
 }
